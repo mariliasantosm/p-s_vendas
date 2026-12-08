@@ -8,37 +8,47 @@
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
-  <header class="topo">
+  <aside class="lado">
     <div class="marca">
-      <strong>Central de Pós-Vendas</strong>
-      <span>AgenciaLink</span>
+      <i>AL</i>
+      <div><strong>Central de Pós-Vendas</strong><span>AgenciaLink</span></div>
     </div>
     <nav id="menu">
-      <a href="#/ficha" data-rota="ficha">Ficha do consultor</a>
-      <a href="#/moderacao" data-rota="moderacao">Moderação</a>
-      <a href="#/entregas" data-rota="entregas">Entregas</a>
-      <a href="#/painel" data-rota="painel">Painel</a>
+      <a href="#/painel" data-rota="painel" data-visoes="posvendas consultor">📊 Painel</a>
+      <a href="#/minhas" data-rota="minhas" data-visoes="consultor">📁 Minhas fichas</a>
+      <a href="#/ficha" data-rota="ficha" data-visoes="consultor">📝 Nova ficha</a>
+      <a href="#/moderacao" data-rota="moderacao" data-visoes="posvendas">🔎 Fila de moderação</a>
+      <a href="#/entregas" data-rota="entregas" data-visoes="posvendas consultor">🚚 Entregas</a>
     </nav>
-    <div class="controles">
-      <label>Falhas simuladas
-        <select id="falhas">
-          <option value="0">nenhuma</option>
-          <option value="0.08">ocasionais</option>
-          <option value="1">sempre</option>
-        </select>
-      </label>
-      <button type="button" class="botao claro" id="reiniciar">Reiniciar dados</button>
+    <div class="demo">
+      <span>Controles da demonstração</span>
+      <label>Falhas simuladas <select id="falhas"></select></label>
+      <button type="button" class="botao claro pequeno" id="reiniciar">Reiniciar dados</button>
     </div>
-  </header>
+  </aside>
 
-  <div class="faixa">Protótipo com <b>dados fictícios</b>. Nada é enviado a sistemas, clientes ou colegas reais.</div>
-
-  <main id="conteudo"><noscript>Ative o JavaScript para usar o protótipo.</noscript></main>
+  <div class="pagina">
+    <header class="barra-topo">
+      <div class="quem">
+        <label>Visão <select id="visao"></select></label>
+        <label id="campo-consultor">Consultor <select id="consultor"></select></label>
+        <label id="campo-analista">Você é <select id="analista"></select></label>
+      </div>
+      <div class="sync">
+        <div><b id="sync-texto"></b><small id="sync-proxima"></small></div>
+        <label>a cada <select id="intervalo"></select></label>
+        <button type="button" class="botao claro pequeno" id="agora">Sincronizar agora</button>
+      </div>
+    </header>
+    <div class="faixa">Protótipo com <b>dados fictícios</b>. Nada é enviado a sistemas, clientes ou colegas reais.</div>
+    <main id="conteudo"><noscript>Ative o JavaScript para usar o protótipo.</noscript></main>
+  </div>
   <div id="avisos" aria-live="polite"></div>
 
   <!-- Scripts clássicos (sem módulos) para abrir com dois cliques, sem servidor. A ordem importa. -->
   <script src="js/nucleo/util.js"></script>
   <script src="js/dominio/catalogo.js"></script>
+  <script src="js/nucleo/sessao.js"></script>
   <script src="js/dominio/formatos.js"></script>
   <script src="js/dominio/robo.js"></script>
   <script src="js/dados/exemplos.js"></script>
@@ -52,6 +62,7 @@
   <script src="js/servicos/fluxo.js"></script>
 
   <script src="js/telas/ficha.js"></script>
+  <script src="js/telas/minhas.js"></script>
   <script src="js/telas/moderacao.js"></script>
   <script src="js/telas/entregas.js"></script>
   <script src="js/telas/painel.js"></script>

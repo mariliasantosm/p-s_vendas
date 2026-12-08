@@ -3,7 +3,7 @@
   const CPV = global.CPV;
   const { guardar, copiar } = CPV.util;
   const { ErroIntegracao, implementacoes } = CPV.adaptadores;
-  const CHAVE = 'cpv.simulado.v1';
+  const CHAVE = 'cpv.simulado.v2';
 
   const ajustes = { atrasoMin: 250, atrasoMax: 800, chanceFalha: 0.08 };
 
@@ -12,6 +12,7 @@
       seq: 100,
       chamados: CPV.exemplos.chamadosHelpDesk(),
       siscon: CPV.exemplos.fichasSiscon(),
+      chegadas: CPV.exemplos.chegadasSiscon(),
       porReferencia: {},
       consultasPagamento: {},
       mensagens: [],
@@ -71,7 +72,10 @@
   };
 
   implementacoes.simulado.siscon = {
-    listarFichas: () => simular('siscon', 'listarFichas', (d) => d.siscon),
+    listarFichas: () => simular('siscon', 'listarFichas', (d) => {
+      if (d.chegadas.length) d.siscon.push(d.chegadas.shift()); // simula uma venda nova
+      return d.siscon;
+    }),
     lerFicha: ({ id }) => simular('siscon', 'lerFicha', (d) => {
       const ficha = d.siscon.find((f) => f.id === id);
       if (!ficha) throw new ErroIntegracao('siscon', 'lerFicha', `ficha ${id} não encontrada.`);

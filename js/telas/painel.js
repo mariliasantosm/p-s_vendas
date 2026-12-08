@@ -1,7 +1,7 @@
-// Tela 4: painel da operação.
+// Tela inicial: situação geral (Pós-Vendas) ou das próprias fichas (Consultor).
 (function (global) {
   const CPV = global.CPV;
-  const { util, catalogo, robo, repositorio, fluxo } = CPV;
+  const { util, catalogo, robo, repositorio, fluxo, sessao } = CPV;
   const esc = util.escapar;
 
   function barras(pares) {
@@ -14,59 +14,73 @@
 
   const etapaDe = (f) => {
     if (f.controle.status !== 'em_entrega') return catalogo.status[f.controle.status];
-    return `Entrega: ${catalogo.etapas.find((e) => e.id === fluxo.proximaEtapa(f))?.nome}`;
+    return catalogo.esperando[fluxo.proximaEtapa(f)] || '';
   };
 
-  const linkDe = (f) => `#/${['em_entrega', 'encerrada'].includes(f.controle.status) ? 'entregas' : 'moderacao'}/${f.id}`;
+  const hoje = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
 
   function montar(raiz) {
-    const todas = repositorio.todas();
-    const emModeracao = todas.filter((f) => f.controle.status === 'em_moderacao');
-    const achados = emModeracao.map((f) => robo.pendencias(robo.analisar(f, todas)));
+    const consultor = sessao.visao.ler() === 'consultor' ? sessao.consultor.ler() : null;
+    const base = repositorio.todas();
+    const todas = base.filter((f) => !consultor || f.venda.consultor === consultor);
+    const por = (s) => todas.filter((f) => f.controle.status === s);
     const abertas = todas.filter((f) => f.controle.status !== 'encerrada');
-    const paradas = abertas.filter((f) => util.horasDesde(f.controle.etapaDesde) >= catalogo.limites.horasParadoAlerta);
+    const atrasada = (f) => util.horasDesde(f.controle.etapaDesde) >= catalogo.limites.horasParadoAlerta;
+    const pendenciasDe = (f) => (f.controle.status === 'em_moderacao' ? robo.pendencias(robo.analisar(f, base)) : []);
 
-    const ordem = [
-      catalogo.status.em_moderacao, catalogo.status.devolvida, catalogo.status.suspensa,
-      ...catalogo.etapas.slice(1).map((e) => `Entrega: ${e.nome}`), catalogo.status.encerrada,
-    ];
-    const porEtapa = Object.fromEntries(contar(todas.map(etapaDe)));
+    const destino = (f) => {
+      if (['em_entrega', 'encerrada'].includes(f.controle.status)) return `#/entregas/${f.id}`;
+      if (!consultor) return `#/moderacao/${f.id}`;
+      return f.controle.status === 'devolvida' ? `#/ficha/${f.id}` : '#/minhas';
+    };
 
-    const numero = (n, texto) => `<div class="cartao"><strong>${n}</strong><span>${texto}</span></div>`;
+    const numero = (cor, n, texto, link) => `<a class="numero ${cor}" href="${link}"><strong>${n}</strong><span>${texto}</span></a>`;
+    const fila = consultor ? '#/minhas' : '#/moderacao';
+    const nomesEtapas = [catalogo.status.em_moderacao, catalogo.status.devolvida, catalogo.status.suspensa,
+      ...catalogo.etapas.slice(1).map((e) => catalogo.esperando[e.id]), catalogo.status.encerrada];
+    const volume = Object.fromEntries(contar(todas.map(etapaDe)));
 
     raiz.innerHTML = `
-      <div class="cabecalho"><div><h1>Painel</h1><p class="sub">Calculado a partir das fichas deste navegador (dados fictícios).</p></div></div>
+      <div class="cabecalho"><div><h1>Painel</h1><p class="sub">${consultor ? `Suas fichas, ${esc(consultor)}.` : 'Visão geral do Pós-Vendas.'} Dados fictícios.</p></div></div>
       <div class="numeros">
-        ${numero(achados.filter((p) => !p.length).length, 'prontas para aprovar')}
-        ${numero(achados.filter((p) => p.length).length, 'fichas com pendência')}
-        ${numero(todas.filter((f) => f.controle.status === 'em_entrega').length, 'em entrega')}
-        ${numero(paradas.length, `paradas há ${catalogo.limites.horasParadoAlerta / 24}+ dias`)}
-        ${numero(todas.filter((f) => f.pendentesEnvio.length).length, 'com envio pendente')}
+        ${numero('azul', por('em_moderacao').length, 'na fila de moderação', fila)}
+        ${numero('vermelho', por('devolvida').length, 'devolvidas ao consultor', fila)}
+        ${numero('azul', por('em_entrega').length, 'em entrega', '#/entregas')}
+        ${numero('verde', todas.filter((f) => hoje(f.entrega.datas.encerrada)).length, 'encerradas hoje', '#/entregas')}
+        ${numero('laranja', abertas.filter(atrasada).length, `paradas há mais de ${catalogo.limites.horasParadoAlerta} h`, '#/painel')}
       </div>
+      <div class="duas">
+        <section class="cartao"><h2>Etapas e volume</h2><p class="sub">Em que ponto cada ficha está.</p>${barras(nomesEtapas.filter((e) => volume[e]).map((e) => [e, volume[e]]))}</section>
+        <section class="cartao"><h2>Motivos de devolução</h2><p class="sub">Acumulado. Mostra o que vale ensinar ou travar na ficha.</p>${barras(contar(todas.flatMap((f) => f.controle.motivos || [])))}</section>
+      </div>
+      <section class="cartao tabela"><h2>Pendências e tempo parado</h2><table>
+        <thead><tr><th>Venda</th><th>Cliente</th><th>Consultor</th><th>Etapa</th><th>Pendências do robô</th><th>Parada há</th><th></th></tr></thead><tbody>
+        ${[...abertas].sort((a, b) => a.controle.etapaDesde.localeCompare(b.controle.etapaDesde)).map((f) => {
+          const n = pendenciasDe(f).length;
+          return `<tr><td>${esc(f.venda.codigo)}</td><td>${esc(f.cliente.nome)}</td><td>${esc(f.venda.consultor)}</td><td>${esc(etapaDe(f))}</td>
+            <td>${n ? `<span class="selo alerta">${n} pendência(s)</span>` : '—'}</td>
+            <td><span class="selo ${atrasada(f) ? 'erro' : ''}">${util.tempoParado(f.controle.etapaDesde)}</span></td>
+            <td><a href="${destino(f)}">Abrir</a></td></tr>`;
+        }).join('') || '<tr><td colspan="7">Nada em aberto.</td></tr>'}
+        </tbody></table></section>
+      ${consultor ? '' : `
       <section class="cartao"><h2>Relatório do dia</h2>
         <p class="sub">Montado sozinho a partir das fichas. Confira e envie. Cobrança e Negociação ainda não entram: a Central não tem esses dados.</p>
-        <label class="campo c12"><textarea id="relatorio" rows="10" aria-label="Texto do relatório">${esc(fluxo.relatorioDoDia())}</textarea></label>
-        <div class="acoes" style="margin-top:8px"><button type="button" class="botao" id="enviar-relatorio">Enviar no Talks (simulado)</button></div>
+        <textarea id="relatorio" rows="9" aria-label="Texto do relatório">${esc(fluxo.relatorioDoDia())}</textarea>
+        <div class="acoes" style="margin-top:10px"><button type="button" class="botao" id="enviar-relatorio">Enviar no Talks (simulado)</button></div>
       </section>
       <div class="duas">
-        <section class="cartao"><h2>Fichas por etapa</h2>${barras(ordem.filter((e) => porEtapa[e]).map((e) => [e, porEtapa[e]]))}</section>
-        <section class="cartao"><h2>Pendências por regra (fichas a moderar)</h2>${barras(contar(achados.flat().map((a) => a.regra)))}</section>
-        <section class="cartao"><h2>Tempo parado na etapa atual</h2><div class="tabela"><table>
-          <thead><tr><th>Venda</th><th>Etapa</th><th>Parada há</th></tr></thead><tbody>
-          ${[...abertas].sort((a, b) => a.controle.etapaDesde.localeCompare(b.controle.etapaDesde)).slice(0, 10).map((f) => `
-            <tr><td><a href="${linkDe(f)}">${esc(f.venda.codigo)}</a><br><span class="sub">${esc(f.cliente.nome)}</span></td><td>${esc(etapaDe(f))}</td>
-            <td><span class="selo ${util.horasDesde(f.controle.etapaDesde) >= catalogo.limites.horasParadoAlerta ? 'erro' : ''}">${util.tempoParado(f.controle.etapaDesde)}</span></td></tr>`).join('')}
-          </tbody></table></div></section>
-        <section class="cartao"><h2>Motivos de devolução (acumulado)</h2>${barras(contar(todas.flatMap((f) => f.controle.motivos || [])))}</section>
         <section class="cartao"><h2>Chamados no HelpDesk</h2><div id="chamados"></div></section>
-        <section class="cartao"><h2>Últimas chamadas às integrações</h2><p class="sub">Desde que a página foi aberta.</p><div id="registro" class="tabela"></div></section>
-      </div>`;
+        <section class="cartao"><h2>Últimas chamadas aos sistemas</h2><p class="sub">Desde que a página foi aberta.</p><div id="registro" class="tabela"></div></section>
+      </div>`}`;
+
+    if (consultor) return;
 
     const areaChamados = raiz.querySelector('#chamados');
     const areaRegistro = raiz.querySelector('#registro');
 
     function desenharRegistro() {
-      const linhas = CPV.adaptadores.registro.slice(0, 10);
+      const linhas = CPV.adaptadores.registro.slice(0, 8);
       areaRegistro.innerHTML = linhas.length
         ? `<table><thead><tr><th>Hora</th><th>Sistema</th><th>Operação</th><th>Resultado</th></tr></thead><tbody>${linhas.map((l) => `
             <tr><td>${util.dataHora(l.quando)}</td><td>${esc(l.sistema)} <span class="selo">${esc(l.modo)}</span></td><td>${esc(l.metodo)}</td>

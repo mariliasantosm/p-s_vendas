@@ -22,7 +22,9 @@ Este é o protótipo da **Central de Pós-Vendas** da AgenciaLink. Quem vai cont
 
 | Para mudar | Arquivo |
 |---|---|
-| Preços, planos, produtos, etapas, quem aprova | `js/dominio/catalogo.js` |
+| Preços, planos, produtos, etapas, consultores, quem aprova | `js/dominio/catalogo.js` |
+| Visão Consultor / Pós-Vendas (quem está usando) | `js/nucleo/sessao.js` |
+| Topo, menu e relógio da sincronização | `index.html` e `js/app.js` |
 | Regras do robô e mensagem de devolução | `js/dominio/robo.js` |
 | Passo a passo do processo e relatório do dia | `js/servicos/fluxo.js` |
 | Telas | `js/telas/` |

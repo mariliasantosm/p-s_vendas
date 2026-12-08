@@ -17,6 +17,16 @@ Guia para a Raphaela. Os nomes de botões podem variar um pouco conforme a vers�
 5. Gostou? Peça: **"Salve e envie para o GitHub, explicando o que mudou."**
 6. Não gostou? Peça, **antes de salvar**: *"Desfaça a última mudança."*
 
+## Como conferir depois de uma mudança
+
+Abra o `index.html`, clique em **Reiniciar dados** (duas vezes) e passe pelas duas visões: **Consultor** (enviar uma ficha) e **Pós-Vendas** (assumir, aprovar ou devolver, acompanhar em Entregas). Em "Falhas simuladas", deixe "nenhuma" enquanto testa.
+
+## Onde ficam as regras novas
+
+- Ordem e nome das etapas de entrega: `js/dominio/catalogo.js` (`etapas` e `etapasDe`).
+- Rotina que busca fichas no SISCON: `js/servicos/fluxo.js` (`sincronizar`).
+- Consultores e analistas fictícios: `js/dominio/catalogo.js`.
+
 ## Primeiro pedido sugerido
 
 > Leia o README.md, o AGENTS.md e o docs/ANOTACOES.md e me explique, em linguagem simples, o que já existe e o que falta decidir.

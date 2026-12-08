@@ -23,9 +23,13 @@
   const condicoesEspeciais = { '': 'Nenhuma', anistia: 'Anistia', fidelidade: 'Fidelidade', desconto: 'Desconto fora da tabela' };
 
   const aprovadores = ['Diretoria', 'Gerência Comercial'];
-  const consultores = ['Consultora Ana (fictícia)', 'Consultor Bruno (fictício)', 'Consultora Carla (fictícia)'];
+  const consultores = ['Ana (fictícia)', 'Bruno (fictício)', 'Carla (fictícia)', 'Diego (fictício)', 'Elisa (fictícia)', 'Fábio (fictício)'];
 
-  const limites = { maxParcelas: 4, horasParadoAlerta: 48 };
+  const analistas = ['Analista 1 (fictícia)', 'Analista 2 (fictício)'];
+
+  const liberacoes = { normal: 'Liberar normalmente', aguardar: 'Aguardar pagamento' };
+
+  const limites = { maxParcelas: 4, horasParadoAlerta: 24 };
 
   const status = {
     em_moderacao: 'Em moderação',
@@ -35,19 +39,40 @@
     encerrada: 'Encerrada',
   };
 
+  // Ordem do fluxo normal. "tipo": quem conclui a etapa; "sistema": onde ela acontece.
   const etapas = [
-    { id: 'aprovada', nome: 'Ficha aprovada' },
-    { id: 'cadastro', nome: 'Cadastro e financeiro' },
-    { id: 'solucao', nome: 'Solução configurada' },
-    { id: 'vistoria', nome: 'Vistoria de entrega' },
-    { id: 'pagamento', nome: 'Pagamento confirmado' },
-    { id: 'encerrada', nome: 'Encerrada' },
+    { id: 'aprovada', tipo: 'manual', nome: 'Ficha aprovada', sistema: 'Central' },
+    { id: 'cadastro', tipo: 'auto', nome: 'Cadastro e financeiro criados', sistema: 'SIFAL' },
+    { id: 'solucao', tipo: 'auto', nome: 'Solução configurada e acesso enviado', sistema: 'SIFAL e e-mail' },
+    { id: 'vistoria', tipo: 'manual', nome: 'Vistoria de Entrega aberta e concluída', sistema: 'HelpDesk (chamado aberto pelo robô)' },
+    { id: 'pagamento', tipo: 'auto', nome: 'Pagamento confirmado', sistema: 'SIFAL' },
+    { id: 'encerrada', tipo: 'manual', nome: 'Ficha encerrada', sistema: 'Central e SISCON' },
   ];
+
+  // Como chamar uma venda que está parada ANTES de concluir a etapa.
+  const esperando = {
+    cadastro: 'Aguardando cadastro no SIFAL', solucao: 'Aguardando configurar a solução',
+    vistoria: 'Aguardando a vistoria', pagamento: 'Aguardando pagamento', encerrada: 'Falta encerrar',
+  };
+
+  const aguardaPagamento = (ficha) => ficha.condicoes?.liberacao === 'aguardar';
+
+  // "Aguardar pagamento": a solução fica pronta, mas o acesso e a vistoria vêm depois do pagamento.
+  function etapasDe(ficha) {
+    if (!aguardaPagamento(ficha)) return etapas;
+    const por = Object.fromEntries(etapas.map((e) => [e.id, e]));
+    return [
+      por.aprovada, por.cadastro,
+      { ...por.solucao, nome: 'Solução configurada (acesso retido)', sistema: 'SIFAL' },
+      { ...por.pagamento, nome: 'Pagamento confirmado e acesso enviado', sistema: 'SIFAL e e-mail' },
+      por.vistoria, por.encerrada,
+    ];
+  }
 
   const totalSetupTabela = (itens, codigo) => {
     if (codigosComerciais[codigo] && !codigosComerciais[codigo].cobraSetup) return 0;
     return itens.reduce((soma, i) => soma + (produtos[i.produto]?.planos[i.plano]?.setup || 0), 0);
   };
 
-  CPV.catalogo = { produtos, codigosComerciais, condicoesEspeciais, aprovadores, consultores, limites, status, etapas, totalSetupTabela };
+  CPV.catalogo = { produtos, codigosComerciais, condicoesEspeciais, aprovadores, consultores, analistas, liberacoes, limites, status, etapas, esperando, etapasDe, aguardaPagamento, totalSetupTabela };
 })(typeof window !== 'undefined' ? window : globalThis);

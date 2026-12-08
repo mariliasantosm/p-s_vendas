@@ -2,7 +2,7 @@
 (function (global) {
   const CPV = global.CPV;
   const { guardar, copiar } = CPV.util;
-  const CHAVE = 'cpv.fichas.v1';
+  const CHAVE = 'cpv.fichas.v3';
 
   function todas() {
     let lista = guardar.ler(CHAVE);

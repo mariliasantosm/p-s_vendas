@@ -15,6 +15,7 @@ Contexto: queremos uma Central de Pós-Vendas que, depois da aprovação humana 
 6. Dá para **listar as fichas** e **ler os detalhes** de uma ficha de fora do sistema?
 7. Dá para **alterar o status** da ficha? Quais status existem e quais mudanças são permitidas?
 8. SISCON e SISCOB são o mesmo sistema? Se não, onde está cada informação?
+- Quando entra uma ficha nova, o SISCON/SIFAL consegue **avisar na hora (webhook)**, ou a Central precisa consultar de 5 a 10 minutos?
 
 Pagamento e vencimento:
 

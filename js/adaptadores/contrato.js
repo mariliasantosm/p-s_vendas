@@ -8,7 +8,7 @@
 // sifal.criarFinanceiro({ cadastroId, setup, parcelas, diaVencimento, mensalidade, codigoComercial, referencia }) -> { id }
 // sifal.lerSituacaoPagamento({ financeiroId }) -> { situacao: 'pago' | 'em_aberto', consultadoEm }
 // siscon.listarFichas() -> [{ id, status, venda, cliente }]
-// siscon.lerFicha({ id }) -> { id, status, venda, cliente }
+// siscon.lerFicha({ id }) -> { id, status, venda, cliente, responsaveis?, produtos?, condicoes?, cid?, perfil? }
 // siscon.alterarStatus({ codigoVenda, status }) -> { ok, encontrada }
 // talks.enviarMensagem({ canal, texto }) -> { id }
 // mensageria.enviar({ canal: 'email' | 'whatsapp', para, modelo, dados }) -> { id }

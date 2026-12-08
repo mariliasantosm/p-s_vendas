@@ -20,6 +20,12 @@ Três listas vivas: atualize a cada conversa. Última atualização: 08/12/2026.
 
 O formato de entrada e saída de cada operação está em `js/adaptadores/contrato.js`.
 
+## Rotina de sincronização com o SISCON
+
+No protótipo, um relógio na página simula a rotina (1, 5 ou 10 minutos, padrão 5). Ela traz fichas novas, consulta pagamentos pendentes e retoma etapas automáticas que falharam.
+
+**Na versão real isso é uma rotina do n8n:** consulta periódica a cada 5 a 10 minutos, ou aviso imediato por webhook, se o SIFAL/SISCON permitir. **A decisão depende do Everton** (o que esses sistemas oferecem).
+
 ## B) Confirmar com o Alexandre
 
 - [ ] A ficha nova **substitui por completo** o preenchimento no SISCON ou **convive** com ele?
@@ -41,8 +47,10 @@ Dúvidas que surgiram ao montar o protótipo (cada uma está implementada com um
 | Pode aprovar uma ficha com pendência? | Não: precisa corrigir ou devolver |
 | Quando o aviso e o e-mail ao cliente devem sair? | Na aprovação da ficha |
 | A vistoria é concluída pelo status do chamado? | A pessoa confirma na tela |
-| A partir de quanto tempo uma venda está "parada"? | 2 dias |
-| O que faz um cliente ser VIP? | Escolha manual na ficha; VIP aparece primeiro |
+| A partir de quanto tempo uma venda está "parada"? | Mais de 24 horas |
+| O que faz um cliente ser VIP? | Escolha manual na ficha; aparece com etiqueta (a fila segue da mais antiga para a mais nova) |
+| Com "aguardar pagamento", a vistoria vem depois do pagamento? | Sim (suposição): solução com acesso retido, pagamento, acesso enviado, vistoria |
+| Duas pessoas podem analisar a mesma ficha? | Não: quem "Assume" fica com ela até decidir ou soltar |
 
 ## C) O que já dá para fazer simulado agora
 
@@ -66,7 +74,7 @@ Dá para fazer em seguida, ainda sem as APIs:
 
 ## O que dizem o levantamento e a reunião de 04/12/2026
 
-**Prioridades da Raphaela:** criar a solução, criar o financeiro e abrir o chamado de vistoria. No protótipo o financeiro sai na aprovação; solução e vistoria são um clique cada. Os relatórios diários tomam cerca de 30 minutos por dia.
+**Prioridades da Raphaela:** criar a solução, criar o financeiro e abrir o chamado de vistoria. No protótipo, após a aprovação o robô cria cadastro, financeiro, solução e o chamado de vistoria sozinho (a ordem em relação ao pagamento ainda precisa ser confirmada). Os relatórios diários tomam cerca de 30 minutos por dia.
 
 **Onde está o tempo dela:** cerca de 70% em chat e telefone e 30% em cobrança (estimativas dela). **A Central não reduz esses 70%.** Ideias para tratar à parte: central de ajuda para dúvidas simples, modelos de resposta e de cancelamento, e liberar a permissão de exclusão de usuários (não depende de desenvolvimento).
 
@@ -74,13 +82,12 @@ Dá para fazer em seguida, ainda sem as APIs:
 
 **Está nos documentos e ainda não está no protótipo:**
 
-- [ ] Escolha do consultor "liberar conforme fluxo normal" ou "aguardar pagamento".
 - [ ] Entrega direta pelo vendedor para produtos e códigos autorizados.
-- [ ] Vendedor acompanhar o histórico da própria ficha com acesso separado.
+- [ ] Vendedor com acesso separado de verdade (hoje a visão "Consultor" é só demonstração).
 - [ ] Classificação de auditoria digital ou telefônica (a reunião disse para não priorizar a classificação sofisticada).
 - [ ] Cancelamento, downgrade e atualização cadastral.
 
-**Confirmar com o Alexandre: a ordem das etapas.** A linha do tempo põe o pagamento depois da vistoria. O playbook diz que SITE/Landing Page só começam depois do setup pago, que ferramentas PPU são liberadas antes, e que o primeiro vencimento depende da data da vistoria. No SISCON há ficha "Aguard. Criar Solução" disparada pelo recebimento de PIX. A ordem provavelmente muda conforme o produto.
+**Confirmar com o Alexandre: a ordem das etapas.** No fluxo normal, a linha do tempo põe o pagamento depois da vistoria; com "aguardar pagamento", antes. O playbook diz que SITE/Landing Page só começam depois do setup pago, que ferramentas PPU são liberadas antes, e que o primeiro vencimento depende da data da vistoria. No SISCON há ficha "Aguard. Criar Solução" disparada pelo recebimento de PIX. A ordem provavelmente muda conforme o produto.
 
 **Correspondência com os status do SISCON (proposta, a confirmar):**
 

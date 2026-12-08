@@ -1,7 +1,7 @@
 // Tela 1: ficha nova do consultor, com validação na hora.
 (function (global) {
   const CPV = global.CPV;
-  const { util, catalogo, formatos, robo, repositorio, fluxo } = CPV;
+  const { util, catalogo, formatos, robo, repositorio, fluxo, sessao } = CPV;
   const esc = util.escapar;
 
   const opcoes = (lista, atual, vazio) =>
@@ -19,9 +19,9 @@
 
   function nova() {
     return {
-      venda: { codigo: '', orcamento: '', consultor: '', data: new Date().toLocaleDateString('sv-SE') },
+      venda: { codigo: '', orcamento: '', consultor: sessao.visao.ler() === 'consultor' ? sessao.consultor.ler() : '', data: new Date().toLocaleDateString('sv-SE') },
       cliente: {}, responsaveis: {}, produtos: [],
-      condicoes: { codigo: 'COM SETUP', setup: '', parcelas: 0, desconto: '', condicaoTipo: '' },
+      condicoes: { codigo: 'COM SETUP', setup: '', parcelas: 0, desconto: '', condicaoTipo: '', liberacao: 'normal' },
       cid: { customizacao: false }, controle: { perfil: 'Padrão' },
     };
   }
@@ -46,13 +46,13 @@
     <div class="cabecalho">
       <div>
         <h1>${corrigindo ? `Corrigir ficha ${esc(v.codigo)}` : 'Ficha nova do consultor'}</h1>
-        <p class="sub">Campos com <b>*</b> são obrigatórios. O robô confere enquanto você digita.</p>
+        <p class="sub">${id ? 'Corrija o que for preciso e envie de novo.' : 'Uma ficha em branco para cada venda.'} Campos com <b>*</b> são obrigatórios e o robô confere enquanto você digita.</p>
       </div>
       <div class="acoes" id="importar">
-        <button type="button" class="botao claro" data-acao="buscar-siscon">Puxar dados do SISCON</button>
+        <button type="button" class="botao claro" data-acao="buscar-siscon">Copiar dados de uma venda do SISCON (opcional)</button>
       </div>
     </div>
-    ${corrigindo && f.controle.motivoDevolucao ? `<div class="caixa alerta" style="white-space:pre-line">${esc(f.controle.motivoDevolucao)}</div>` : ''}
+    ${corrigindo && f.controle.motivoDevolucao ? `<div class="caixa erro" style="white-space:pre-line"><b>Motivo da devolução</b>\n${esc(f.controle.motivoDevolucao)}</div>` : ''}
     <div class="colunas">
       <form id="ficha" novalidate autocomplete="off">
         <section class="cartao"><h2>Venda</h2><div class="grade">
@@ -100,6 +100,7 @@
           ${campo('condicoes.condicaoTipo', 'Condição especial', d.condicaoTipo, { opcoes: Object.entries(catalogo.condicoesEspeciais) })}
           ${campo('condicoes.aprovadoPor', 'Quem aprovou', d.aprovadoPor, { opcoes: catalogo.aprovadores.map((x) => [x, x]), vazio: 'Sem aprovação' })}
           ${campo('condicoes.condicaoDescricao', 'Descrição da condição', d.condicaoDescricao)}
+          ${campo('condicoes.liberacao', 'Liberação do sistema', d.liberacao || 'normal', { classe: 'c12', obrigatorio: O, opcoes: Object.entries(catalogo.liberacoes) })}
         </div></section>
 
         <section class="cartao"><h2>CID — dados para site ou customização</h2>
@@ -119,7 +120,7 @@
 
         <div class="acoes">
           <button type="submit" class="botao">${corrigindo ? 'Reenviar para moderação' : 'Enviar para moderação'}</button>
-          <a class="botao claro" href="#/moderacao">Cancelar</a>
+          <a class="botao claro" href="${sessao.visao.ler() === 'consultor' ? '#/minhas' : '#/moderacao'}">Cancelar</a>
         </div>
       </form>
       <aside class="cartao lateral" id="conferencia"></aside>
@@ -251,7 +252,7 @@
       try {
         const salva = fluxo.enviarFicha(lerFormulario(form, logotipo, id));
         util.avisar(`Ficha ${salva.venda.codigo} enviada para moderação.`, 'ok');
-        location.hash = `#/moderacao/${salva.id}`;
+        location.hash = sessao.visao.ler() === 'consultor' ? '#/minhas' : `#/moderacao/${salva.id}`;
       } catch (erro) {
         util.avisar(erro.message, 'erro');
         const primeiro = form.querySelector('.campo.invalido input, .campo.invalido select, .campo.invalido textarea');

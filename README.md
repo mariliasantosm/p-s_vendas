@@ -8,16 +8,18 @@ Vai continuar o desenvolvimento? Veja [docs/COMO_CONTINUAR.md](docs/COMO_CONTINU
 
 Dê **dois cliques em `index.html`** (Chrome ou Edge). Não precisa instalar nada.
 
-Roteiro de 5 minutos:
+Roteiro de 5 minutos (os seletores ficam no topo da tela):
 
-1. **Moderação**: veja uma ficha "Pronta para aprovar" e outras pendentes, com campo, regra e motivo. Aprove uma e devolva outra.
-2. **Entregas**: avance a linha do tempo da venda aprovada até encerrar.
-3. **Ficha do consultor**: preencha uma ficha, ou use "Puxar dados do SISCON".
-4. **Painel**: veja etapas, pendências, tempo parado e motivos de devolução, e envie o relatório do dia no Talks (simulado).
+1. **Painel** (tela inicial): cartões, etapas, motivos de devolução, pendências com tempo parado e o relatório do dia.
+2. **Visão: Consultor**, escolha um nome: **Nova ficha**, preencha e envie. Em **Minhas fichas** ele vê só as próprias.
+3. **Visão: Pós-Vendas** > **Fila de moderação**: abra a ficha, clique em **Assumir**, depois aprove ou devolva.
+4. Se devolveu, volte à visão do Consultor, abra a ficha devolvida, corrija e reenvie.
+5. **Entregas**: na venda aprovada o robô já fez as etapas automáticas; conclua as manuais.
+6. **Sincronizar agora** (teste) simula uma venda nova chegando do SISCON e a consulta de pagamento. Sozinha, a rotina roda a cada 1, 5 ou 10 minutos.
 
-Um aviso vermelho de **"falha simulada"** é proposital, para mostrar o que acontece quando um sistema cai: clique em "Tentar de novo" ou, para uma demonstração sem erros, mude **Falhas simuladas** para "nenhuma".
+[Como funciona](docs/COMO_FUNCIONA.md) explica o processo e responde as perguntas comuns.
 
-No topo, **Falhas simuladas** muda a frequência de erros dos sistemas de mentira, e **Reiniciar dados** (dois cliques) volta aos exemplos. O que você fizer fica salvo só neste navegador.
+Um aviso vermelho de **"falha simulada"** é proposital, para mostrar o que acontece quando um sistema cai. Para uma demonstração sem erros, mude **Falhas simuladas** (menu lateral) para "nenhuma". **Reiniciar dados** (dois cliques) volta aos exemplos. O que você fizer fica salvo só neste navegador.
 
 ## Pastas
 
@@ -27,7 +29,8 @@ css/estilo.css
 js/dominio/             tabela de preços, formatos e regras do robô
 js/adaptadores/         contrato.js, simulado.js, real.js e config.js (escolhe qual usar)
 js/servicos/fluxo.js    o processo (papel que o n8n terá)
-js/telas/               ficha, moderação, entregas, painel
+js/telas/               painel, minhas fichas, ficha, moderação, entregas
+js/nucleo/              utilidades e quem está usando (sessao.js)
 js/dados/               exemplos fictícios e armazenamento da Central
 docs/                   ANOTACOES.md e PERGUNTAS_EVERTON.md
 testes/                 testes das regras e do fluxo (opcional: `node --test`)
@@ -43,7 +46,8 @@ testes/                 testes das regras e do fluxo (opcional: `node --test`)
 | Motor de automação (n8n) | Não existe ainda |
 | Banco de dados | `localStorage` do navegador |
 | Preços, planos, códigos, consultores, clientes | **Inventados** |
-| Login e permissões | Não há |
+| Login e permissões | Não há: visão e nome são escolhidos no topo |
+| Rotina do SISCON | Simulada por um relógio na própria página (só roda com a página aberta) |
 
 ## Ligar um sistema real depois
 

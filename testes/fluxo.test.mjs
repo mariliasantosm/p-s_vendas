@@ -7,7 +7,7 @@ import vm from 'node:vm';
 function carregar() {
   const contexto = vm.createContext({ setTimeout, console });
   for (const arquivo of [
-    'nucleo/util', 'dominio/catalogo', 'dominio/formatos', 'dominio/robo', 'dados/exemplos', 'dados/repositorio',
+    'nucleo/util', 'dominio/catalogo', 'nucleo/sessao', 'dominio/formatos', 'dominio/robo', 'dados/exemplos', 'dados/repositorio',
     'adaptadores/contrato', 'adaptadores/simulado', 'adaptadores/real', 'adaptadores/config', 'servicos/fluxo',
   ]) {
     vm.runInContext(readFileSync(new URL(`../js/${arquivo}.js`, import.meta.url), 'utf8'), contexto, { filename: `${arquivo}.js` });
@@ -77,8 +77,8 @@ test('fluxo completo: aprovar até encerrar', async () => {
   await fluxo.aprovar('F1', repositorio.todas());
   assert.equal(repositorio.obter('F1').controle.status, 'em_entrega');
   await assert.rejects(fluxo.encerrar('F1'), /próxima/);
-  await fluxo.configurarSolucao('F1');
-  await fluxo.abrirVistoria('F1');
+  // o robô já criou solução e chamado
+  assert.equal(fluxo.proximaEtapa(repositorio.obter('F1')), 'vistoria');
   const chamados = await CPV.integracoes.helpdesk.listarChamados({});
   assert.equal([...chamados].find((c) => c.id === repositorio.obter('F1').entrega.ids.chamado).prioridade, 'ALTA');
   await fluxo.confirmarVistoria('F1');
@@ -93,7 +93,7 @@ test('falha de integração: guarda o que faltou e conclui ao tentar de novo', a
   const { fluxo, repositorio, adaptadores } = CPV;
   adaptadores.simulacao.ajustes.chanceFalha = 1;
   const r = await fluxo.aprovar('F1', repositorio.todas());
-  assert.ok(r.erroCadastro);
+  assert.ok(r.erroRobo);
   assert.equal(r.falhas, 3);
   assert.equal(fluxo.proximaEtapa(repositorio.obter('F1')), 'cadastro');
 
@@ -101,8 +101,8 @@ test('falha de integração: guarda o que faltou e conclui ao tentar de novo', a
   await fluxo.repetirCadastro('F1');
   assert.equal((await fluxo.reenviar('F1')).falhas, 0);
   const f = repositorio.obter('F1');
-  assert.equal(fluxo.proximaEtapa(f), 'solucao');
-  assert.ok(f.entrega.ids.cadastro && f.entrega.ids.financeiro);
+  assert.equal(fluxo.proximaEtapa(f), 'vistoria');
+  assert.ok(f.entrega.ids.cadastro && f.entrega.ids.financeiro && f.entrega.ids.solucao && f.entrega.ids.chamado);
 });
 
 test('devolver, suspender e envio com campos faltando', async () => {
@@ -127,7 +127,70 @@ test('devolver, suspender e envio com campos faltando', async () => {
 test('relatório do dia resume a situação das fichas', () => {
   const texto = carregar().fluxo.relatorioDoDia();
   assert.match(texto, /Fichas a moderar: 7 \(prontas: 2, com pendência: 5\)/);
-  assert.match(texto, /Em entrega: 3 · Encerradas: 1/);
+  assert.match(texto, /Em entrega: 4 · Encerradas: 2/);
+});
+
+test('assumir impede que duas pessoas decidam a mesma ficha', async () => {
+  const CPV = carregar();
+  const { fluxo, repositorio, sessao, catalogo } = CPV;
+  await fluxo.assumir('F1');
+  sessao.analista.gravar(catalogo.analistas[1]);
+  await assert.rejects(fluxo.assumir('F1'), /em análise por/);
+  await assert.rejects(fluxo.aprovar('F1', repositorio.todas()), /em análise por/);
+  await assert.rejects(fluxo.devolver('F1', 'x', []), /em análise por/);
+  sessao.analista.gravar(catalogo.analistas[0]);
+  await fluxo.aprovar('F1', repositorio.todas());
+  assert.equal(repositorio.obter('F1').entrega.por.aprovada, catalogo.analistas[0]);
+});
+
+test('aguardar pagamento: acesso e vistoria só depois de pago', async () => {
+  const CPV = carregar();
+  const { fluxo, repositorio, adaptadores } = CPV;
+  const f = repositorio.obter('F1');
+  f.condicoes.liberacao = 'aguardar';
+  repositorio.salvar(f);
+  const acessos = () => repositorio.obter('F1').controle.historico.filter((h) => /liberação do acesso: feito/.test(h.texto)).length;
+  await fluxo.aprovar('F1', repositorio.todas());
+  assert.equal(fluxo.proximaEtapa(repositorio.obter('F1')), 'pagamento');
+  assert.equal(acessos(), 0);
+  assert.ok(!repositorio.obter('F1').entrega.ids.chamado);
+  await fluxo.consultarPagamento('F1');
+  assert.equal((await fluxo.consultarPagamento('F1')).situacao, 'pago');
+  assert.equal(acessos(), 1);
+  assert.equal(fluxo.proximaEtapa(repositorio.obter('F1')), 'vistoria');
+  assert.ok(repositorio.obter('F1').entrega.ids.chamado);
+  assert.ok(adaptadores);
+});
+
+test('rotina do SISCON traz fichas novas sem duplicar', async () => {
+  const CPV = carregar();
+  const { fluxo, repositorio } = CPV;
+  const antes = repositorio.todas().length;
+  assert.equal((await fluxo.sincronizar()).novas, 1);
+  assert.equal(repositorio.todas().length, antes + 1);
+  for (let i = 0; i < 6; i++) await fluxo.sincronizar();
+  assert.equal(repositorio.todas().length, antes + 4);
+  const codigos = [...repositorio.todas()].map((f) => f.venda.codigo);
+  assert.equal(new Set(codigos).size, codigos.length);
+});
+
+test('rotina retoma sozinha uma etapa automática parada', async () => {
+  const CPV = carregar();
+  const { fluxo, repositorio } = CPV;
+  assert.equal(fluxo.proximaEtapa(repositorio.obter('F10')), 'solucao');
+  assert.ok((await fluxo.sincronizar()).etapas >= 1);
+  const f = repositorio.obter('F10');
+  assert.equal(fluxo.proximaEtapa(f), 'vistoria');
+  assert.ok(f.entrega.ids.chamado);
+});
+
+test('rotina com SISCON fora do ar guarda o erro e não muda a última sincronização', async () => {
+  const CPV = carregar();
+  const { fluxo, adaptadores } = CPV;
+  fluxo.gravarSincronizacao({ ultima: '2026-01-01T00:00:00.000Z' });
+  adaptadores.simulacao.ajustes.chanceFalha = 1;
+  assert.match((await fluxo.sincronizar()).erro, /SISCON|SIFAL/);
+  assert.equal(fluxo.estadoSincronizacao().ultima, '2026-01-01T00:00:00.000Z');
 });
 
 test('esqueleto real responde "pendente" e cumpre o mesmo contrato', async () => {
