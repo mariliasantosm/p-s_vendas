@@ -46,7 +46,7 @@
     <div class="cabecalho">
       <div>
         <h1>${corrigindo ? `Corrigir ficha ${esc(v.codigo)}` : 'Ficha nova do consultor'}</h1>
-        <p class="sub">${id ? 'Corrija o que for preciso e envie de novo.' : 'Uma ficha em branco para cada venda.'} Campos com <b>*</b> são obrigatórios e o robô confere enquanto você digita.</p>
+        <p class="sub">${corrigindo ? 'Corrija o que for preciso e envie de novo.' : 'Uma ficha em branco para cada venda.'} Campos com <b>*</b> são obrigatórios e o robô confere enquanto você digita.</p>
       </div>
       <div class="acoes" id="importar">
         <button type="button" class="botao claro" data-acao="buscar-siscon">Copiar dados de uma venda do SISCON (opcional)</button>
