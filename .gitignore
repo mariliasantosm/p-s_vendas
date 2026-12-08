@@ -1,0 +1,12 @@
+# Nunca enviar segredos, dados reais ou lixo do computador
+.env
+.env.*
+*.log
+*.zip
+*.pdf
+*.docx
+*.xlsx
+*.csv
+Thumbs.db
+.DS_Store
+node_modules/

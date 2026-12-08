@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central de Pós-Vendas — AgenciaLink (protótipo)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <strong>Central de Pós-Vendas</strong>
+      <span>AgenciaLink</span>
+    </div>
+    <nav id="menu">
+      <a href="#/ficha" data-rota="ficha">Ficha do consultor</a>
+      <a href="#/moderacao" data-rota="moderacao">Moderação</a>
+      <a href="#/entregas" data-rota="entregas">Entregas</a>
+      <a href="#/painel" data-rota="painel">Painel</a>
+    </nav>
+    <div class="controles">
+      <label>Falhas simuladas
+        <select id="falhas">
+          <option value="0">nenhuma</option>
+          <option value="0.08">ocasionais</option>
+          <option value="1">sempre</option>
+        </select>
+      </label>
+      <button type="button" class="botao claro" id="reiniciar">Reiniciar dados</button>
+    </div>
+  </header>
+
+  <div class="faixa">Protótipo com <b>dados fictícios</b>. Nada é enviado a sistemas, clientes ou colegas reais.</div>
+
+  <main id="conteudo"><noscript>Ative o JavaScript para usar o protótipo.</noscript></main>
+  <div id="avisos" aria-live="polite"></div>
+
+  <!-- Scripts clássicos (sem módulos) para abrir com dois cliques, sem servidor. A ordem importa. -->
+  <script src="js/nucleo/util.js"></script>
+  <script src="js/dominio/catalogo.js"></script>
+  <script src="js/dominio/formatos.js"></script>
+  <script src="js/dominio/robo.js"></script>
+  <script src="js/dados/exemplos.js"></script>
+  <script src="js/dados/repositorio.js"></script>
+
+  <script src="js/adaptadores/contrato.js"></script>
+  <script src="js/adaptadores/simulado.js"></script>
+  <script src="js/adaptadores/real.js"></script>
+  <script src="js/adaptadores/config.js"></script>
+
+  <script src="js/servicos/fluxo.js"></script>
+
+  <script src="js/telas/ficha.js"></script>
+  <script src="js/telas/moderacao.js"></script>
+  <script src="js/telas/entregas.js"></script>
+  <script src="js/telas/painel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
